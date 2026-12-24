@@ -1,0 +1,269 @@
+body {
+  margin: 0;
+  background: #060e32;
+  overflow: hidden;
+  overscroll-behavior: none;
+  display: grid;
+  place-items: center;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -60px;
+  background: var(--postcard) center 44% / cover;
+  filter: blur(48px) brightness(.36);
+}
+main {
+  position: relative;
+  width: min(100vw, 56dvh);
+  height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(#031e37 60%, #316699 94%);
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: size;
+}
+.scene {
+  position: absolute;
+  width: clamp(100%, 51.37dvh, 105%);
+  aspect-ratio: 899 / 1750;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+}
+img, canvas { position: absolute; width: 100%; height: 100% }
+.controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  padding: 12cqh 0 max(4cqh, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #082646a8 55%, #05172ff5);
+  pointer-events: none;
+}
+button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  cursor: pointer;
+  color: #ffebbd;
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 500 16px Georgia, serif;
+  text-shadow: 0 1px 4px #06103c;
+  letter-spacing: .025em;
+  transition: transform .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(.95) }
+button:focus-visible { outline: 3px solid white }
+svg { width: 19px; filter: drop-shadow(0 1px 2px #06103c) }
+p {
+  margin: 0;
+  font: 400 12px system-ui, sans-serif;
+  letter-spacing: .02em;
+  color: white;
+  text-shadow: 0 1px 5px #06103c;
+}
+@media (max-aspect-ratio: 49/100) {
+  .scene { mask-image: linear-gradient(black 88%,transparent) }
+}
+@media (min-aspect-ratio: 52/100) {
+  .scene { top: 12%; transform: translate(-50%, -12%) }
+  .controls { padding-bottom: max(2cqh, env(safe-area-inset-bottom)) }
+}
+@media (min-aspect-ratio: 3/5) {
+  main { width: 51.37dvh }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  main { width: 100vw; background: transparent }
+  .scene { width: 82dvh; top: 50%; transform: translate(-50%, -54%); mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent) }
+  .controls { left: auto; padding: 0 2vw 4vh; background: none }
+  p { display: none }
+  button { font-size: 13px; padding: .7em 1em }
+}
+
+body {
+  --postcard: url(/story-night.jpg);
+  --column: 0%;
+  --thumb-x: 20%;
+  --paper: #101b46;
+  --ink: #fff4da;
+  --accent: #ffda94;
+}
+body[data-theme="morning"] {
+  --column: 100%;
+  --paper: #fff8ef;
+  --ink: #48332d;
+  --accent: #8b433b;
+}
+[data-theme="morning"]::before { filter: blur(48px) brightness(.83) }
+[data-theme="morning"] main { background: linear-gradient(#fbd7cf 30%,#f5eee7 84%) }
+[data-theme="morning"] .controls {
+  background: linear-gradient(transparent,#fbf4ebbf 62%,#f6ede4f5);
+}
+[data-theme="morning"] .controls :is(button,p) { color: var(--ink); text-shadow: none }
+[data-theme="morning"] svg, dialog svg { filter: none }
+
+/* Fit the vignette just inside the painted reflections and above the pedestal. */
+.inside {
+  position: absolute;
+  left: 8.68%;
+  top: 27.66%;
+  width: 81.42%;
+  aspect-ratio: 1;
+  background-size: 200% 200%;
+  background-position: var(--column) 0%;
+  mask-image: radial-gradient(closest-side, black 86%, transparent 100%),
+              linear-gradient(black 83%, transparent 92%);
+  mask-composite: intersect;
+}
+[data-scene="carousel"] .inside { display: none }
+[data-scene="village"] .inside, [data-scene="snowman"] .inside,
+.choices i { background-image: url(/winter-scenes.jpg) }
+[data-scene="snowman"] .inside { background-position-y: 100% }
+.inside::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background: radial-gradient(closest-side, transparent 66%, #cddfff77);
+}
+.actions { display:flex; align-items:center }
+.actions::before { content:""; width:1px; height:15px; background: currentColor; opacity:.45; order:1 }
+.actions { color:var(--ink) }
+#customize { order:2 }
+[hidden] { display:none !important }
+
+dialog {
+  width: min(100vw, 56dvh, 440px);
+  max-width:100%;
+  max-height: 94dvh;
+  box-sizing:border-box;
+  border:0;
+  border-radius: 22px 22px 0 0;
+  margin:auto auto 0;
+  padding: 6px 16px max(16px,env(safe-area-inset-bottom));
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 -6px 30px #070d302e;
+}
+dialog::backdrop { background:#09143b18 }
+dialog header { display:flex; justify-content:space-between; align-items:center; font:20px Georgia,serif }
+dialog button { color:inherit; font: 13px system-ui,sans-serif; text-shadow:none; padding:0; justify-content:center }
+dialog button:focus-visible { outline:2px solid var(--accent) }
+#done { color:var(--accent); font-weight:600; padding:0 6px }
+.choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin:6px 0 12px }
+.choices button { flex-direction:column; font-size:clamp(10px,3.25vw,12px); gap:7px; letter-spacing:0 }
+.choices i {
+  display:grid;
+  place-items:center;
+  width:min(14vw,7dvh,58px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background-position:var(--column) 0%;
+  background-size:200%;
+  box-shadow:0 0 0 1px #8f96aa88;
+}
+.choices [aria-pressed="true"] i { outline:2px solid var(--accent); outline-offset:2px }
+.choices [data-choice="carousel"] i { background:var(--carousel) 49% 53% / 138% auto }
+.choices [data-choice="snowman"] i { background-position-y:100% }
+.themes { display:flex; padding:3px; background:#858db52b; border-radius:26px }
+.themes button { flex:1; min-height:39px; border-radius:22px }
+.themes button[aria-pressed="true"] { background:var(--ink); color:var(--paper) }
+@media (orientation:landscape) and (max-height:600px) {
+  .actions { flex-direction:column }
+  .actions::before {display:none}
+  dialog {width:min(320px,100vw)}
+  .choices i {width:46px}
+  [data-theme="morning"] main, [data-theme="morning"] .controls {background:transparent}
+}
+[data-scene="santa"] .inside, .choices [data-choice="santa"] i {
+  background-image: url(/santa-storybook.jpg);
+  background-size: 200% 92%;
+  background-repeat: no-repeat;
+}
+.choices [data-choice="santa"] i { background-size: 200% 100% }
+
+.styles { margin-bottom: 8px }
+.styles i {
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:var(--sample) 50% 51% / 155% auto;
+}
+body[data-art="storybook"] .choices button:not([data-choice="carousel"]) i {
+  background:var(--preview) var(--thumb-x) 43% / 270% auto no-repeat;
+}
+@media (max-height:700px) {
+  dialog {padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .choices {margin:2px 0 8px}
+  .styles {margin-bottom:4px}
+  .themes button {min-height:34px}
+}
+
+/* Lift the script slightly while keeping the globe and snow in registration. */
+body[data-art="storybook"][data-scene="carousel"][data-theme="night"] .scene::before {
+  content:"";
+  position:absolute;
+  inset:0 0 76.1%;
+  z-index:1;
+  background:var(--postcard) center 1.82% / 105% auto no-repeat;
+  mask-image:linear-gradient(black 99%, transparent);
+  pointer-events:none;
+}
+.scene canvas:not(.painting) { z-index:2 }
+.controls { z-index:3 }
+body[data-art="storybook"][data-scene="carousel"][data-theme="night"] .scene::before,
+[data-theme="night"] .painting, [data-theme="night"] .scene > img { filter: saturate(.91) contrast(.98) }
+[data-theme="night"] .scene::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:url(/paper-grain.svg) repeat;
+  mix-blend-mode:soft-light;
+  opacity:.28;
+}
+@media (max-aspect-ratio: 49/100) {
+  .scene {
+    top: min(3.3dvh, 6cqw);
+    mask-image:linear-gradient(transparent,black 5%,black 88%,transparent);
+  }
+}
+
+body[data-art="storybook"][data-theme="morning"] {
+  --thumb-x: 80%;
+}
+/* Keep the artwork registered to the snow layer across viewport sizes. */
+[data-art="storybook"] .inside { display:none }
+[data-art="storybook"] .scene > img { opacity:0 }
+[data-art="oil"] .painting { display:none }
+[data-theme="morning"] .painting { mask-image:linear-gradient(black 89%,transparent 97%) }
+.scene:has(.paired) .painting { mask-image:linear-gradient(black 87%,transparent 97%) }
+.scene:has(.paired) { overflow:hidden }
+.scene > img.paired {
+  width:200%;
+  height:auto;
+  left:0;
+  mask-image:linear-gradient(black 87%,transparent 97%);
+}
+[data-theme="morning"] .scene > img.paired { left:-100% }
+body:has(.paired)::before { background-position:var(--column) 44% }
+body[data-art="storybook"][data-theme="morning"] .choices button:not([data-choice="carousel"]) i {
+  background-position: 50% 49%;
+  background-size: 140% auto;
+}
+
+#motion-line {
+  min-height: 24px;
+  padding: 0 12px;
+  font: 400 12px system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#motion-line[hidden] { display: none }
