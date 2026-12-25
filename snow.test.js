@@ -79,3 +79,39 @@ test('repeated shakes build on the existing current without resetting it', () =>
   for (let i=0; i<12; i++) shake([particle],1.6)
   assert.ok(particle.flow <= 1.65)
 })
+
+test('shaking a cluster at the glass sends flakes back into the interior', () => {
+  for (const side of [-1,1]) {
+    const particles = Array.from({length:400}, () => {
+      const p = flake()
+      return {...p, x:side*(p.radius-1), y:0, z:0}
+    })
+    shake(particles,.85,[side,0,0])
+    for (let frame=0; frame<60; frame++) {
+      if (frame === 20) shake(particles,.6,[side,0,0])
+      for (const p of particles) step(p,1/60,frame/60,[side,0,0])
+    }
+    const dispersed = particles.filter(p => Math.hypot(p.x,p.y,p.z) < p.radius*.94)
+    assert.ok(dispersed.length > particles.length*.65)
+  }
+})
+
+test('a moderate shake spreads flakes across the visible glass from several resting positions', () => {
+  for (const down of [[0,1,0],[1,0,0],[0,0,-1]]) {
+    const particles = Array.from({length:800}, () => {
+      const p = flake()
+      return {...p, x:down[0]*(p.radius-1), y:down[1]*p.floor, z:down[2]*(p.radius-1)}
+    })
+    shake(particles,.55,down)
+    for (let frame=0; frame<60; frame++) {
+      for (const p of particles) step(p,1/60,frame/60,down)
+    }
+    const cells = new Map()
+    for (const p of particles) {
+      const cell = Math.floor((p.x+400)/100) + ',' + Math.floor((p.y+400)/100)
+      cells.set(cell,(cells.get(cell) ?? 0)+1)
+    }
+    assert.ok(cells.size >= 23)
+    assert.ok(Math.max(...cells.values()) < particles.length*.23)
+  }
+})

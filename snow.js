@@ -30,32 +30,59 @@ export function shake(flakes, strength, [gx,gy,gz] = [0,1,0]) {
     if (residual < .06) p.flowPhase = phase
     p.flow = Math.min(1.65, Math.hypot(residual,energy))
     // A pressure pulse lifts settled flakes and kicks them sideways.
-    const lift = (120 + 410*Math.max(0,(p.x*gx+p.y*gy+p.z*gz)/p.radius))*energy
+    const lift = (160 + 420*Math.max(0,(p.x*gx+p.y*gy+p.z*gz)/p.radius))*energy
     const pulse = 1/(1 + 1.7*residual)
-    p.vx = p.vx*.75 + (-gx*lift + random()*220*energy)*pulse
-    p.vy = p.vy*.75 + (-gy*lift + random()*220*energy)*pulse
-    p.vz = p.vz*.75 + (-gz*lift + random()*220*energy)*pulse
+    p.vx = p.vx*.75 + (-gx*lift + random()*540*energy)*pulse
+    p.vy = p.vy*.75 + (-gy*lift + random()*540*energy)*pulse
+    p.vz = p.vz*.75 + (-gz*lift + random()*540*energy)*pulse
   }
 }
 
 export function step(p, dt, time, [gx,gy,gz]) {
   const drag = 1 - Math.exp(-p.drag*dt)
-  p.flow *= Math.exp(-.92*dt)
-  const current = p.flow*370
-  const phase = p.flowPhase + time*.9
-  // Three overlapping circulation rolls carry nearby flakes together.
-  // Each flow component varies across its transverse axes.
-  const waterX = current*(.65*Math.sin(p.y*.011+phase) + .35*Math.cos(p.z*.013-phase))
-  const waterY = current*(.64*Math.sin(p.z*.012+phase) - .36*Math.cos(p.x*.010+phase))
-  const waterZ = current*(.62*Math.sin(p.x*.013-phase) - .38*Math.cos(p.y*.012+phase))
-  // The main roll rises near the center and returns along the glass.
-  const depth = p.x*gx + p.y*gy + p.z*gz
-  const acrossSq = p.x*p.x + p.y*p.y + p.z*p.z - depth*depth
-  const updraft = current*.72*(1 - 2*acrossSq/(p.radius*p.radius))
-  const fall = p.speed - updraft
-  p.vx += (gx*fall + waterX - p.vx)*drag
-  p.vy += (gy*fall + waterY - p.vy)*drag
-  p.vz += (gz*fall + waterZ - p.vz)*drag
+  let waterX = 0, waterY = 0, waterZ = 0
+  if (p.flow > .004) {
+    p.flow *= Math.exp(-.92*dt)
+    const current = p.flow*370
+    const phase = p.flowPhase + time*.9 + .3*Math.sin(p.phase + time*1.7)
+    // Nearby flakes share the main current, with small differences from flutter.
+    waterX = current*(.65*Math.sin(p.y*.011+phase) + .35*Math.cos(p.z*.013-phase))
+    waterY = current*(.64*Math.sin(p.z*.012+phase) - .36*Math.cos(p.x*.010+phase))
+    waterZ = current*(.62*Math.sin(p.x*.013-phase) - .38*Math.cos(p.y*.012+phase))
+    // Smaller eddies separate flakes carried by the same larger current.
+    const flutter = current*.63
+    const eddy = time*2.1 + p.phase*4.7
+    waterX += flutter*Math.sin(eddy + p.z*.018)
+    waterY += flutter*Math.cos(eddy*1.17 + p.x*.018)
+    waterZ += flutter*Math.sin(eddy*.81 + p.y*.018)
+    const depth = p.x*gx + p.y*gy + p.z*gz
+    const distanceSq = p.x*p.x + p.y*p.y + p.z*p.z
+    const acrossSq = distanceSq - depth*depth
+    const updraft = current*.72*(1 - 2*acrossSq/(p.radius*p.radius))
+    waterX -= gx*updraft
+    waterY -= gy*updraft
+    waterZ -= gz*updraft
+
+    // Bend the flow along the glass and feed it back toward the interior.
+    if (distanceSq > (p.radius*.72)**2) {
+      const distance = Math.sqrt(distanceSq)
+      const nx = p.x/distance, ny = p.y/distance, nz = p.z/distance
+      const edge = Math.min(1,(distance/p.radius-.72)/.28)
+      const outward = nx*waterX + ny*waterY + nz*waterZ
+      const turn = edge*(Math.max(0,outward) + current*.85)
+      waterX -= nx*turn
+      waterY -= ny*turn
+      waterZ -= nz*turn
+    }
+    // At the snow bed, the moving water curls up into the globe.
+    const bed = Math.max(0,1 - (p.floor-p.y)/70)
+    waterY += bed*(current*.45 - Math.min(0,waterY))
+  } else {
+    p.flow = 0
+  }
+  p.vx += (gx*p.speed + waterX - p.vx)*drag
+  p.vy += (gy*p.speed + waterY - p.vy)*drag
+  p.vz += (gz*p.speed + waterZ - p.vz)*drag
   p.x += p.vx*dt
   p.y += p.vy*dt
   p.z += p.vz*dt
