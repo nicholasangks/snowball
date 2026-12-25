@@ -1,10 +1,17 @@
 import { art } from './customize.js'
-import { flake, gravity, shake, step } from './snow.js'
+import { flake, gravity, globeGravity, shake, step } from './snow.js'
 
 const canvas = document.querySelector('.inside + canvas')
 const ctx = canvas.getContext('2d')
 const hint = document.querySelector('#hint')
-const flakes = Array.from({length: 1600}, flake)
+const snowCount = 2800
+const glitterCount = 400
+const flakes = Array.from({length: snowCount + glitterCount}, (_,index) => {
+  const p = flake()
+  p.glitter = index >= snowCount
+  if (p.glitter || index % 4 !== 0) p.suspension = 40 + Math.random()*245
+  return p
+})
 const width = 899, height = 1750
 const sky = Array.from({length: 160}, () => ({
   x: Math.random()*width, y: Math.random()*1280, size: .6 + Math.random()**2*2.6
@@ -53,24 +60,32 @@ function frame(now) {
       paint(x,p.y,p.size,.55+.24*Math.sin(time+p.x),time+p.x)
   }
   ctx.save()
-  ctx.fillStyle = document.body.dataset.theme === 'night' ? '#f3f7ff' : '#fffdf5'
+  const night = document.body.dataset.theme === 'night'
+  const glitterColors = night ? ['#e6ae43','#ffda78','#fff4bb'] : ['#b87522','#db9a36','#ffe1a0']
+  ctx.fillStyle = night ? '#f3f7ff' : '#fffdf5'
   ctx.translate(art.cx,art.cy)
   ctx.scale(art.scale,art.scale)
   for (const p of flakes) {
     step(p,dt,time,down)
     const depth = (p.z+390)/780
-    paint(p.x,p.y,p.size*(.97+1.05*depth),.52+.46*depth,time*2+p.phase)
+    if (p.glitter) {
+      const glint = .5 + .5*Math.sin(time*4 + p.phase*19)
+      ctx.fillStyle = glitterColors[glint > .93 ? 2 : glint > .48 ? 1 : 0]
+      paint(p.x,p.y,p.size*(.72+.95*depth),.43+.54*glint,time*3+p.phase)
+    } else {
+      paint(p.x,p.y,p.size*(.97+1.05*depth),.52+.46*depth,time*2+p.phase)
+    }
   }
   ctx.restore()
 }
 requestAnimationFrame(frame)
 
-let oriented = false
-function orient({beta,gamma}) {
-  if (beta == null || gamma == null) return
-  oriented = true
+let lastOrientation = -Infinity
+function orient({beta,gamma,timeStamp}) {
+  if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
+  lastOrientation = timeStamp
   if (hint.textContent !== instructions) hint.textContent = instructions
-  target = gravity(beta,gamma,screen.orientation?.angle ?? window.orientation ?? 0)
+  target = globeGravity(gravity(beta,gamma,screen.orientation?.angle ?? window.orientation ?? 0))
 }
 
 let lastShake = -Infinity
@@ -87,15 +102,15 @@ function motion(event) {
   const a = event.accelerationIncludingGravity
   if (a?.x == null) return
   if (hint.textContent !== instructions) hint.textContent = instructions
-  if (!oriented) {
+  if (event.timeStamp - lastOrientation > 350 && !(intensity > 3)) {
     const sign = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : -1
     const angle = (screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180
     const length = Math.hypot(a.x,a.y,a.z)
-    if (length > 1) target = [
+    if (length > 1) target = globeGravity([
       sign*(a.x*Math.cos(angle)+a.y*Math.sin(angle))/length,
       sign*(a.x*Math.sin(angle)-a.y*Math.cos(angle))/length,
       sign*a.z/length
-    ]
+    ])
   }
 }
 
@@ -138,7 +153,7 @@ async function activateMotion() {
   motionLine.hidden = true
   hint.hidden = false
   label.textContent = 'Shake globe'
-  hint.textContent = results.some(r => r.value) || oriented ? instructions : fallback
+  hint.textContent = results.some(r => r.value) || Number.isFinite(lastOrientation) ? instructions : fallback
 }
 
 button.onclick = motionLine.onclick = activateMotion

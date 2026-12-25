@@ -7,6 +7,13 @@ export function gravity(beta, gamma, angle) {
   return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), -Math.cos(b) * Math.cos(g)]
 }
 
+// Favor visible screen movement over drift toward the front or back of the glass.
+export function globeGravity([x,y,z]) {
+  const depth = z*.32
+  const length = Math.hypot(x,y,depth) || 1
+  return [x/length,y/length,depth/length]
+}
+
 export function flake() {
   let x, y, z
   do {
@@ -33,17 +40,20 @@ export function shake(flakes, strength, [gx,gy,gz]) {
 export function step(p, dt, time, [gx,gy,gz]) {
   const wave = time*1.6 + p.phase + p.y*.008
   const drag = 1 - Math.exp(-p.drag*dt)
-  p.vx += (gx*p.speed + 18*Math.sin(wave) - p.vx)*drag
-  p.vy += (gy*p.speed + 12*Math.cos(wave) - p.vy)*drag
-  p.vz += (gz*p.speed + 12*Math.sin(wave*1.3) - p.vz)*drag
+  const depth = p.x*gx + p.y*gy + p.z*gz
+  // Particles with different buoyancy drift at different depths.
+  const drift = p.suspension == null ? 1 : Math.max(-.8,Math.min(1,(p.suspension-depth)/85))
+  p.vx += (gx*p.speed*drift + 18*Math.sin(wave) - p.vx)*drag
+  p.vy += (gy*p.speed*drift + 12*Math.cos(wave) - p.vy)*drag
+  p.vz += (gz*p.speed*drift + 12*Math.sin(wave*1.3) - p.vz)*drag
   p.x += p.vx*dt
   p.y += p.vy*dt
   p.z += p.vz*dt
   if (p.y > p.floor) {
     p.y = p.floor
     p.vy = -Math.abs(p.vy)*.16
-    p.vx *= Math.exp(-4*dt)
-    p.vz *= Math.exp(-4*dt)
+    p.vx *= Math.exp(-1.4*dt)
+    p.vz *= Math.exp(-1.4*dt)
   }
   const d2 = p.x*p.x + p.y*p.y + p.z*p.z
   if (d2 > p.radius*p.radius) {
