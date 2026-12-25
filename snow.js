@@ -25,13 +25,16 @@ export function shake(flakes, strength, [gx,gy,gz] = [0,1,0]) {
   const phase = random()*Math.PI
   const energy = Math.min(1.5,.35 + strength)
   for (const p of flakes) {
-    p.flow = energy
-    p.flowPhase = phase
+    const residual = p.flow
+    // Keep the circulation phase while the water is still moving.
+    if (residual < .06) p.flowPhase = phase
+    p.flow = Math.min(1.65, Math.hypot(residual,energy))
     // A pressure pulse lifts settled flakes and kicks them sideways.
     const lift = (120 + 410*Math.max(0,(p.x*gx+p.y*gy+p.z*gz)/p.radius))*energy
-    p.vx = p.vx*.45 - gx*lift + random()*220*energy
-    p.vy = p.vy*.45 - gy*lift + random()*220*energy
-    p.vz = p.vz*.45 - gz*lift + random()*220*energy
+    const pulse = 1/(1 + 1.7*residual)
+    p.vx = p.vx*.75 + (-gx*lift + random()*220*energy)*pulse
+    p.vy = p.vy*.75 + (-gy*lift + random()*220*energy)*pulse
+    p.vz = p.vz*.75 + (-gz*lift + random()*220*energy)*pulse
   }
 }
 

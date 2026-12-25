@@ -67,3 +67,15 @@ test('a shake lifts settled flakes and spreads them before the current fades', (
   }
   assert.ok(particles.every(p => p.y > p.floor-1))
 })
+
+test('repeated shakes build on the existing current without resetting it', () => {
+  const particle = flake()
+  shake([particle],.8)
+  for (let frame=0; frame<15; frame++) step(particle,1/60,frame/60,[0,1,0])
+  const {flow,flowPhase} = particle
+  shake([particle],.4)
+  assert.equal(particle.flowPhase,flowPhase)
+  assert.ok(particle.flow > flow)
+  for (let i=0; i<12; i++) shake([particle],1.6)
+  assert.ok(particle.flow <= 1.65)
+})

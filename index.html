@@ -33,7 +33,14 @@
         </svg>
         Customize
       </button>
+      <button type="button" id="share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/>
+        </svg>
+        Share
+      </button>
       </div>
+      <p id="share-status" role="status"></p>
       <button type="button" id="motion-line" hidden></button>
       <p id="hint" role="status">Tilt your phone to move the snow</p>
     </div>
@@ -57,6 +64,12 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Morning
         </button>
       </div>
+    </dialog>
+    <dialog id="share-link" aria-label="Share this snow globe">
+      <form method="dialog">
+        <header><label for="globe-link">Share this snow globe</label><button>Done</button></header>
+        <input id="globe-link" type="url" readonly>
+      </form>
     </dialog>
   </main>
   <script type="module" src="./main.js"></script>

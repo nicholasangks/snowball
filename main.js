@@ -4,7 +4,7 @@ import { flake, gravity, shake, step } from './snow.js'
 const canvas = document.querySelector('.inside + canvas')
 const ctx = canvas.getContext('2d')
 const hint = document.querySelector('#hint')
-const snowCount = 2600
+const snowCount = 2800
 const glitterCount = 400
 const flakes = Array.from({length: snowCount + glitterCount}, (_,index) => {
   const p = flake()

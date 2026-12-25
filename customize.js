@@ -54,6 +54,12 @@ try {
   if (localStorage.getItem('globe-time') === 'morning') theme = 'morning'
 } catch { /* Preferences are optional in private browsing. */ }
 
+const shared = new URLSearchParams(location.search)
+const sharedScene = shared.get('scene')
+const sharedTime = shared.get('time')
+if (scenes.some(button => button.dataset.choice === sharedScene)) scene = sharedScene
+if (times.some(button => button.dataset.time === sharedTime)) theme = sharedTime
+
 function show() {
   document.body.dataset.theme = theme
   document.body.dataset.scene = scene
@@ -111,4 +117,34 @@ for (const b of times) b.onclick = () => {
 for (const b of scenes) b.onclick = () => {
   scene = b.dataset.choice
   show()
+}
+
+const shareDialog = find('#share-link')
+const shareStatus = find('#share-status')
+let shareNoticeTimer
+find('#share').onclick = async () => {
+  const url = new URL(location.pathname,location.origin)
+  url.searchParams.set('scene',scene)
+  url.searchParams.set('time',theme)
+
+  if (navigator.share) {
+    try {
+      await navigator.share({title:'Merry Christmas · Snow Globe',url:url.href})
+      return
+    } catch (error) {
+      if (error.name === 'AbortError') return
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url.href)
+    shareStatus.textContent = 'Link copied'
+    clearTimeout(shareNoticeTimer)
+    shareNoticeTimer = setTimeout(() => { shareStatus.textContent = '' },2400)
+  } catch {
+    const link = find('#globe-link')
+    link.value = url.href
+    shareDialog.showModal()
+    link.select()
+  }
 }
