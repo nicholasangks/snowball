@@ -1,15 +1,16 @@
 import { art } from './customize.js'
-import { flake, gravity, globeGravity, shake, step } from './snow.js'
+import { flake, gravity, shake, step } from './snow.js'
 
 const canvas = document.querySelector('.inside + canvas')
 const ctx = canvas.getContext('2d')
 const hint = document.querySelector('#hint')
-const snowCount = 2800
+const snowCount = 2600
 const glitterCount = 400
 const flakes = Array.from({length: snowCount + glitterCount}, (_,index) => {
   const p = flake()
   p.glitter = index >= snowCount
-  if (p.glitter || index % 4 !== 0) p.suspension = 40 + Math.random()*245
+  if (p.glitter) p.twinkleRate = 2 + Math.random()*4
+  if (p.glitter) p.speed *= 1.25
   return p
 })
 const width = 899, height = 1750
@@ -69,9 +70,9 @@ function frame(now) {
     step(p,dt,time,down)
     const depth = (p.z+390)/780
     if (p.glitter) {
-      const glint = .5 + .5*Math.sin(time*4 + p.phase*19)
+      const glint = (.5 + .5*Math.sin(time*p.twinkleRate + p.phase*19))**5
       ctx.fillStyle = glitterColors[glint > .93 ? 2 : glint > .48 ? 1 : 0]
-      paint(p.x,p.y,p.size*(.72+.95*depth),.43+.54*glint,time*3+p.phase)
+      paint(p.x,p.y,p.size*(.72+.95*depth),.22+.78*glint,time*3+p.phase)
     } else {
       paint(p.x,p.y,p.size*(.97+1.05*depth),.52+.46*depth,time*2+p.phase)
     }
@@ -85,7 +86,7 @@ function orient({beta,gamma,timeStamp}) {
   if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
   lastOrientation = timeStamp
   if (hint.textContent !== instructions) hint.textContent = instructions
-  target = globeGravity(gravity(beta,gamma,screen.orientation?.angle ?? window.orientation ?? 0))
+  target = gravity(beta,gamma,screen.orientation?.angle ?? window.orientation ?? 0)
 }
 
 let lastShake = -Infinity
@@ -106,11 +107,11 @@ function motion(event) {
     const sign = /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : -1
     const angle = (screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180
     const length = Math.hypot(a.x,a.y,a.z)
-    if (length > 1) target = globeGravity([
+    if (length > 1) target = [
       sign*(a.x*Math.cos(angle)+a.y*Math.sin(angle))/length,
       sign*(a.x*Math.sin(angle)-a.y*Math.cos(angle))/length,
       sign*a.z/length
-    ])
+    ]
   }
 }
 

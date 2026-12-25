@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { flake, gravity, globeGravity, step, shake } from './snow.js'
+import { flake, gravity, step, shake } from './snow.js'
 
 test('screen rotation and inversion preserve the physical direction of gravity', () => {
   for (const [angles, expected] of [
@@ -15,7 +15,7 @@ test('flakes stay inside the glass through repeated shakes and settle after turn
   const particles = Array.from({length:100},flake)
   for (const down of [[0,1,0],[1,0,0],[0,-1,0],[0,0,-1]]) {
     shake(particles,1.45,down)
-    for (let frame=0; frame<750; frame++) {
+    for (let frame=0; frame<1500; frame++) {
       for (const p of particles) {
         step(p,.04,frame*.04,down)
         assert.ok(Math.hypot(p.x,p.y,p.z) <= p.radius+1e-6)
@@ -37,24 +37,33 @@ test('settled snow follows a tilt in either direction without shaking', () => {
   }
 })
 
-test('a shallow tilt keeps its direction with the phone nearly flat', () => {
-  for (const side of [-1,1]) {
-    const [x,y,z] = globeGravity(gravity(side*12,side*12,0))
-    assert.ok(side*x > .4)
-    assert.ok(side*y > .4)
-    assert.ok(Math.abs(z) < .8)
+test('particles with higher terminal speeds settle first', () => {
+  const particles = [25,95].map(speed => ({
+    ...flake(), x:0, y:-150, z:0, speed, drag:2, floor:280
+  }))
+  for (let frame=0; frame<360; frame++) {
+    for (const p of particles) step(p,1/60,frame/60,[0,1,0])
   }
+  assert.ok(particles[0].y < 25)
+  assert.equal(particles[1].y,280)
 })
 
-test('suspended flakes migrate with a tilt and settle across different depths', () => {
-  const particles = [70,170].map(suspension => ({
-    ...flake(), x:0, y:270, z:0, speed:65, phase:0, suspension
+test('a shake lifts settled flakes and spreads them before the current fades', () => {
+  const particles = Array.from({length:600}, () => ({
+    ...flake(), x:10, y:270, z:0, vx:0, vy:0, vz:0
   }))
-  for (const side of [1,-1]) {
-    for (let frame=0; frame<1200; frame++) {
-      for (const p of particles) step(p,1/60,frame/60,[side,0,0])
-    }
-    assert.ok(side*particles[0].x > 40)
-    assert.ok(side*(particles[1].x-particles[0].x) > 70)
+  shake(particles,1,[0,1,0])
+  let peakLiftedCount = 0
+  for (let frame=0; frame<75; frame++) {
+    for (const p of particles) step(p,1/60,frame/60,[0,1,0])
+    peakLiftedCount = Math.max(peakLiftedCount, particles.filter(p => p.y < 145).length)
   }
+  assert.ok(peakLiftedCount > 150)
+  const spread = key => Math.max(...particles.map(p => p[key])) - Math.min(...particles.map(p => p[key]))
+  assert.ok(spread('x') > 170)
+  assert.ok(spread('z') > 170)
+  for (let frame=75; frame<2400; frame++) {
+    for (const p of particles) step(p,1/60,frame/60,[0,1,0])
+  }
+  assert.ok(particles.every(p => p.y > p.floor-1))
 })
